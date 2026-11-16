@@ -4,6 +4,7 @@
     { href: "/privacy/", label: "Privacy" },
     { href: "/terms/", label: "Terms" },
     { href: "/help/", label: "Help" },
+    { href: "/support/", label: "Support" },
   ] as const;
 
   export type DocRoute = (typeof PAGES)[number]["href"];

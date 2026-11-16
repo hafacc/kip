@@ -57,6 +57,7 @@
     >What kip is: <a class={link} href="{BASE_PATH}/about/">About</a>. What it
     stores and why:
     <a class={link} href="{BASE_PATH}/privacy/">Privacy Policy</a>. The rules:
-    <a class={link} href="{BASE_PATH}/terms/">Terms</a>.</P
+    <a class={link} href="{BASE_PATH}/terms/">Terms</a>. How to reach us:
+    <a class={link} href="{BASE_PATH}/support/">Support</a>.</P
   >
 </DocPage>

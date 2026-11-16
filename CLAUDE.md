@@ -1648,9 +1648,9 @@ trigger declares it, and the release workflow deploys functions non-interactivel
 declared secret Secret Manager doesn't hold — taking rules and Pages down with it, since they wait
 on that job.
 
-## About, Privacy, Terms and Help
+## About, Privacy, Terms, Help and Support
 
-Four **statically exported routes** — `/about/`, `/privacy/`, `/terms/`, `/help/`, under
+Five **statically exported routes** — `/about/`, `/privacy/`, `/terms/`, `/help/`, `/support/`, under
 `src/routes/(docs)/` — each a prerendered page importing no store, initialising no Firebase and
 needing no session, so the full text sits
 in the exported HTML for `curl` with JavaScript off. That is structural: the store, the dialogs and
@@ -1670,7 +1670,7 @@ will drift. One canonical URL each, and `screenForHash` already resolves an unkn
 Home, so a stray `#/privacy` link degrades rather than breaking.
 
 `src/lib/components/doc-page.svelte` is the shell, with `doc-h2`, `doc-p`, `doc-list` and `doc-card` beside it; deliberately not
-`@tailwindcss/typography`, which would be a dependency to keep the tokens exact for four pages.
+`@tailwindcss/typography`, which would be a dependency to keep the tokens exact for five pages.
 Body text sits on the **warm canvas, not in cards** — a card in kip means a control or a list, and a
 wall of card behind two thousand words reads as a form. **Exactly two cards exist** and both earn
 it: Privacy's "short version", which is the honesty gesture, and Terms' "Text messaging program",
@@ -1681,7 +1681,7 @@ Cloudflare Email Routing forwards to the `kip-app@googlegroups.com` Google Group
 NOT the sending address, which nobody reads. Two group settings are load-bearing, since forwarded
 mail still arrives under the stranger's own address: **posting open to anyone on the web**, or every message from a stranger
 bounces, and **conversations visible to members only**, since what arrives here is deletion
-requests, under-18 removals and privacy questions — a public archive would publish them. `SiteFooter` puts the four pages on every surface a stranger can reach
+requests, under-18 removals and privacy questions — a public archive would publish them. `SiteFooter` puts the five pages on every surface a stranger can reach
 without signing in: the welcome screen, the portal page, and each other.
 
 **No page names a person, and the operator is `hafa`.** Terms has to name SOME operator or there
@@ -1689,10 +1689,11 @@ is no counterparty to the agreement, so that one is replaced rather than cut; Ab
 is one sentence and Privacy's opening one clause. The name links to `HAFA_URL` (`hafa.cc`).
 
 **Contact is GitHub issues except where an address is the point.** About's "Getting in touch" is
-gone entirely, because Help is the contact page and sits in the footer of all four. The address
-stays in five places, only one of which is Twilio's: Terms' SMS section (the HELP/opt-out contact
-carriers require), Privacy's under-18 removal and privacy questions, Help's "Private matters", and
-the deletion screen — where someone whose teardown failed may have neither an account nor a GitHub
+gone entirely, because Help is the contact page and sits in the footer of all five; Support is the
+short version — the address, the issue tracker and the source, nothing else — linked from Help and
+About. The address stays in six places, only one of which is Twilio's: Terms' SMS section (the
+HELP/opt-out contact carriers require), Privacy's under-18 removal and privacy questions, Help's
+"Private matters", Support, and the deletion screen — where someone whose teardown failed may have neither an account nor a GitHub
 login. "Open a public issue about your privacy" is the wrong sentence.
 
 **Privacy names the one tracker rather than claiming there are none.** "No ads, no analytics, no
