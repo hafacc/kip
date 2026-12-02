@@ -51,7 +51,8 @@
     <a class={link} href="{BASE_PATH}/privacy/">Privacy Policy</a>. If
     something's broken, or you just want to reach us, the
     <a class={link} href="{BASE_PATH}/help/">Help page</a>
-    says how.</P
+    and the <a class={link} href="{BASE_PATH}/support/">Support page</a>
+    say how.</P
   >
   <P
     >The code is open source under the MIT license:
