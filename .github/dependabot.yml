@@ -5,6 +5,9 @@ updates:
     directory: /web
     schedule:
       interval: monthly
+    # a new version waits a week, so a bad release is usually pulled before it is offered
+    cooldown:
+      default-days: 7
     groups:
       web:
         patterns: ["*"]
@@ -18,6 +21,8 @@ updates:
     directory: /functions
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       functions:
         patterns: ["*"]
@@ -28,6 +33,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
