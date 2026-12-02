@@ -200,6 +200,11 @@
   const who = $derived(host || null);
 </script>
 
+<svelte:head>
+  <title>kip</title>
+  <meta name="robots" content="noindex">
+</svelte:head>
+
 <div class="flex min-h-dvh flex-col">
   <div class="flex justify-end p-4">
     <ThemeButton />

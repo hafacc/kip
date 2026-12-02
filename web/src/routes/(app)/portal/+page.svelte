@@ -32,6 +32,7 @@
     SlotGone,
   } from "#lib/bookings.ts";
   import Mark from "#lib/components/mark.svelte";
+  import PageHead from "#lib/components/page-head.svelte";
   import SiteFooter from "#lib/components/site-footer.svelte";
   import ThemeButton from "#lib/components/theme-button.svelte";
   import Button from "#lib/components/ui/button.svelte";
@@ -376,6 +377,15 @@
     ask = { listingId, window: slot };
   }
 </script>
+
+<!-- What a chat app shows for a share link. The link's own part is in the
+     fragment, which no preview fetch sends, so every link gets this one. -->
+<PageHead
+  path="/portal/"
+  title="kip"
+  description="A share link to places on kip: see the dates that are free and ask to stay."
+  indexed={false}
+/>
 
 <div class="flex min-h-dvh flex-col">
   <header class="flex h-14 items-center gap-3 px-4">

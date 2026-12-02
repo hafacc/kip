@@ -9,6 +9,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { BASE_PATH } from "../base";
+  import PageHead from "./page-head.svelte";
   import SiteFooter, { type DocRoute } from "./site-footer.svelte";
   import ThemeButton from "./theme-button.svelte";
   import Wordmark from "./wordmark.svelte";
@@ -32,10 +33,7 @@
   } = $props();
 </script>
 
-<svelte:head>
-  <title>{documentTitle}</title>
-  <meta name="description" content={description}>
-</svelte:head>
+<PageHead path={route} title={documentTitle} {description} />
 
 <div class="flex min-h-dvh flex-col">
   <header class="flex h-14 items-center gap-3 px-4">

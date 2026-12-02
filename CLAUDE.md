@@ -1709,6 +1709,17 @@ PROGRAM disclosures rather than the vendor's name, and two copies of a vendor li
 **The consent switch links here, and that is why these pages exist at all** beyond the filing: the
 stored SMS consent record references documents, and until now those links resolved to Home.
 
+**Search and link previews read the exported HTML, so every tag is in it.** `page-head.svelte` writes
+the title, description, canonical address and Open Graph/Twitter tags for the landing page and the
+five written pages; `src/lib/site.ts` holds the values, and every URL there is absolute on
+`kip.hafa.cc` whatever `VITE_BASE_PATH` says, since a crawler or a chat app reads it with no page
+around it. `/sitemap.xml` (prerendered from `PUBLIC_PATHS`) and `static/robots.txt` list the
+public pages. A share link gets the same preview image but `noindex`, and names no canonical
+address: its token is in the fragment, which no preview fetch sends, so every link looks alike to
+a crawler. `/continue/` is `noindex` too. The landing page's long title is for a signed-out visitor
+and the prerendered HTML; signed in, the tab reads "kip". Its `<noscript>` covers the splash with a
+description and links, because without JavaScript the splash never goes away.
+
 ## Photos
 
 A listing carries up to `MAX_PHOTOS` (8) entries in `photos`, each `{ id, url }`; the objects live

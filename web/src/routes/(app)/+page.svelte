@@ -14,6 +14,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
+  import { BASE_PATH } from "#lib/base.ts";
   import AuthMenu from "#lib/components/auth-menu.svelte";
   import BookingPage from "#lib/components/booking-page.svelte";
   import BrowseView from "#lib/components/browse-view.svelte";
@@ -24,6 +25,7 @@
   import HomeView from "#lib/components/home-view.svelte";
   import ListingFormScreen from "#lib/components/listing-form-screen.svelte";
   import Mark from "#lib/components/mark.svelte";
+  import PageHead from "#lib/components/page-head.svelte";
   import PersonPage from "#lib/components/person-page.svelte";
   import PlacesView from "#lib/components/places-view.svelte";
   import RoomPage from "#lib/components/room-page.svelte";
@@ -35,6 +37,7 @@
   import IconButton from "#lib/components/ui/icon-button.svelte";
   import WelcomeScreen from "#lib/components/welcome-screen.svelte";
   import Wordmark from "#lib/components/wordmark.svelte";
+  import { SITE_DESCRIPTION } from "#lib/site.ts";
   import { historyScroll, kip, rememberScroll } from "#lib/store.svelte.ts";
   import LuArrowLeft from "~icons/lucide/arrow-left";
 
@@ -136,8 +139,55 @@
     }
   }
 
+  // The pitch is for someone deciding whether to come in, and for the exported
+  // HTML, which has no session; a signed-in tab just says where it is.
+  const pageTitle = $derived(
+    kip.user
+      ? "kip"
+      : "kip — spare rooms and empty flats, shared between friends",
+  );
+
   const isHome = $derived(screen.kind === "tab" && screen.tab === "home");
+
+  const NOSCRIPT_LINKS = [
+    { href: "/about/", label: "About" },
+    { href: "/help/", label: "Help" },
+    { href: "/support/", label: "Support" },
+    { href: "/privacy/", label: "Privacy" },
+    { href: "/terms/", label: "Terms" },
+  ] as const;
 </script>
+
+<PageHead path="/" title={pageTitle} description={SITE_DESCRIPTION} />
+
+<!-- What a reader without JavaScript gets in place of the app, which decides
+     what to show only once it knows who is signed in. -->
+<noscript>
+  <!-- A layer over the splash, which would otherwise pulse beneath it forever. -->
+  <div class="fixed inset-0 z-50 overflow-y-auto bg-bg">
+    <main
+      class="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-6 px-6 py-12 text-center"
+    >
+      <h1 class="inline-flex items-center gap-2">
+        <span
+          class="bg-gradient-accent grid h-11 w-11 place-items-center rounded-full text-2xl font-extrabold text-white shadow-glow"
+          aria-hidden="true"
+          >k</span
+        >
+        <span class="text-3xl font-extrabold tracking-[-0.03em]">kip</span>
+      </h1>
+      <p class="max-w-xs text-[0.9375rem]">{SITE_DESCRIPTION}</p>
+      <p class="text-sm text-muted">kip needs JavaScript to run.</p>
+      <p class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+        {#each NOSCRIPT_LINKS as { href, label } (href)}
+          <a href="{BASE_PATH}{href}" class="font-semibold text-accent-ink">
+            {label}
+          </a>
+        {/each}
+      </p>
+    </main>
+  </div>
+</noscript>
 
 {#snippet splash()}
   <div class="flex min-h-dvh items-center justify-center">

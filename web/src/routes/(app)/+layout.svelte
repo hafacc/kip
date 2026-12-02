@@ -12,14 +12,6 @@
   startKip();
 </script>
 
-<svelte:head>
-  <title>kip</title>
-  <meta
-    name="description"
-    content="Share a spare room or your whole place with friends, for free."
-  >
-</svelte:head>
-
 {@render children()}
 <NameGate />
 <EmulatorBadge />
