@@ -57,12 +57,7 @@ export const map = (fields: Fields): Value => ({ mapValue: { fields } });
 
 /** A plain JSON value read back off a document. */
 export type Plain =
-  | string
-  | number
-  | boolean
-  | null
-  | Plain[]
-  | { [key: string]: Plain };
+  string | number | boolean | null | Plain[] | { [key: string]: Plain };
 
 /** convert a REST value to plain JSON */
 export function plain(value: Value): Plain {

@@ -50,7 +50,7 @@
 </script>
 
 {#if kip.user}
-  {@const uid = kip.user.uid}
+  {const uid = $derived(kip.user.uid)}
   <Section title="Account">
     <Group>
       <Row

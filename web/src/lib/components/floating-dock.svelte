@@ -9,7 +9,7 @@
   class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-30 flex items-center justify-around rounded-3xl border border-border bg-surface/90 px-1.5 py-2 shadow-dock backdrop-blur md:hidden"
 >
   {#each items as item (item.view)}
-    {@const active = kip.view === item.view}
+    {const active = $derived(kip.view === item.view)}
     <button
       type="button"
       onclick={() => kip.setView(item.view)}

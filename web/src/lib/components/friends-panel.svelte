@@ -145,7 +145,7 @@
       </Button>
     </div>
     {#if found}
-      {@const target = found}
+      {const target = $derived(found)}
       <Group>
         <Row>
           <Avatar name={target.displayName} photoURL={target.photoURL} />
@@ -192,7 +192,7 @@
     <Section title="Pending">
       <Group>
         {#each kip.outgoingRequests as request (request.id)}
-          {@const label = recipientLabel(request)}
+          {const label = $derived(recipientLabel(request))}
           <Row>
             <!-- The raw values, not the label: an initial should be a
                  letter, and the label may be an "@" handle. -->

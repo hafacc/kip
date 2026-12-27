@@ -27,7 +27,7 @@
   class="flex min-w-0 gap-1 rounded-full border-0 bg-surface-muted p-1"
 >
   {#each options as option (option.value)}
-    {@const active = option.value === value}
+    {const active = $derived(option.value === value)}
     <button
       type="button"
       aria-pressed={active}

@@ -94,7 +94,7 @@
 
 {#if myBooking && (iHoldWindow || pendingRequest)}
   <!-- Booked-by-you or pending: the row is a link to my booking page. -->
-  {@const mine = myBooking}
+  {const mine = $derived(myBooking)}
   <Row onclick={() => kip.navigate({ kind: "booking", id: mine.id })}>
     {@render summary()}
     {#if iHoldWindow}
@@ -110,7 +110,7 @@
        fallback — today's caller filters out any taken slot it can't hand a
        stay. -->
   {#if stay}
-    {@const held = stay}
+    {const held = $derived(stay)}
     <Row
       onclick={() => kip.navigate({ kind: "booking", id: held.id })}
       class="opacity-60"

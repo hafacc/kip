@@ -220,7 +220,7 @@
         <div class="flex shrink-0 flex-col items-end gap-1">
           <Chip tone="neutral">via your link</Chip>
           {#if link}
-            {@const target = link}
+            {const target = $derived(link)}
             <button
               type="button"
               onclick={() => openLink(target)}

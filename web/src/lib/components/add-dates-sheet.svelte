@@ -140,7 +140,7 @@
             class="overflow-hidden rounded-2xl bg-surface-muted divide-y divide-border"
           >
             {#each rooms as room (room.id)}
-              {@const on = ticked.includes(room.id)}
+              {const on = $derived(ticked.includes(room.id))}
               <!-- biome-ignore lint/a11y/useSemanticElements: a native checkbox can't hold the two-line label and the drawn tick as one tap target -->
               <button
                 type="button"

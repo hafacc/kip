@@ -7,11 +7,7 @@
   // secondary a tonal accent fill; ghost a quiet text button; danger a soft-red
   // fill (the dialog raises it to a solid danger for the destructive confirm).
   type ButtonVariant =
-    | "primary"
-    | "secondary"
-    | "danger"
-    | "dangerSolid"
-    | "ghost";
+    "primary" | "secondary" | "danger" | "dangerSolid" | "ghost";
   type ButtonSize = "md" | "lg";
 
   const VARIANTS: Record<ButtonVariant, string> = {

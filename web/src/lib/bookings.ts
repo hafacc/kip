@@ -82,10 +82,7 @@ export function watchIncomingBookings(
 // ordinary; the caller refreshes and says what happened instead of offering a
 // retry that can only be refused again.
 export type BookingOutcome =
-  | "requested"
-  | "confirmed"
-  | "unavailable"
-  | "changed";
+  "requested" | "confirmed" | "unavailable" | "changed";
 
 function outcomeFor(why: SlotGone["why"]): BookingOutcome {
   return why === "taken" ? "unavailable" : "changed";

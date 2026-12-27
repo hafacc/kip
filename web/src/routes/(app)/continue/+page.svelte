@@ -28,12 +28,7 @@
   }
 
   type Outcome =
-    | "working"
-    | "done"
-    | "expired"
-    | "stalled"
-    | "taken"
-    | "failed";
+    "working" | "done" | "expired" | "stalled" | "taken" | "failed";
 
   // The one refusal that is worth naming, because it is the one nobody can fix
   // from anywhere else: kip cannot merge two accounts, and the ask this link
