@@ -410,12 +410,15 @@ service cloud.firestore {
           && (request.auth.uid == userId || request.auth.uid == friendId);
         // Both clauses are the accept step: the accepter writes their own edge
         // and the sender's, each authorised by the pending request named
-        // `${sender}_${accepter}`.
+        // `${sender}_${accepter}`. Accepting spends the request in the same
+        // commit: one left standing would let the accepter write themselves back
+        // in after being unfriended.
         allow create: if isSignedIn()
           && ((request.auth.uid == userId
                && edgeMatchesAsker(request.resource.data, friendId + '_' + userId))
               || (request.auth.uid == friendId
                   && exists(/databases/$(database)/documents/connectRequests/$(userId + '_' + friendId))
+                  && !existsAfter(/databases/$(database)/documents/connectRequests/$(userId + '_' + friendId))
                   && edgeMatchesWriter(request.resource.data)));
         // Heals a rename in someone else's list. Rules read committed state, so
         // the profile write has to land first (see updateDisplayName). `username`

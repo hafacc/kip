@@ -22,6 +22,7 @@ import { tearDownAccount } from "./teardown";
 import nodemailer from "nodemailer";
 import {
   ALL_OFF,
+  askerHearsYes,
   asNotifyKind,
   formIntent,
   linkTo,
@@ -607,14 +608,8 @@ export const onConnectRequested = onDocumentCreated(
   },
 );
 
-// Both are server timestamps written by Firestore, so the order between them is
-// exact rather than a comparison of two clients' clocks.
-function later(after: unknown, before: unknown): boolean {
-  return (
-    after instanceof Timestamp &&
-    before instanceof Timestamp &&
-    after.toMillis() > before.toMillis()
-  );
+function timestampMillis(value: unknown): number | null {
+  return value instanceof Timestamp ? value.toMillis() : null;
 }
 
 // Accepting deletes the request in the same batch that writes both friend
@@ -622,7 +617,9 @@ function later(after: unknown, before: unknown): boolean {
 // withdrawing deletes the same document. The edge is what tells them apart, and
 // it has to POSTDATE the ask: two people who are already friends can still send
 // and drop a request (a friend opening your share link is offered one), and
-// their edge would otherwise report that withdrawal as a yes.
+// their edge would otherwise report that withdrawal as a yes. When both had
+// asked, accepting deletes the accepter's own ask too; `accepted` on their edge
+// is what keeps them from being told about their own yes.
 export const onConnectAnswered = onDocumentDeleted(
   { document: "connectRequests/{requestId}", region: REGION, secrets },
   async (event) => {
@@ -632,7 +629,12 @@ export const onConnectAnswered = onDocumentDeleted(
     const edge = (
       await db.doc(`users/${request.from}/friends/${request.to}`).get()
     ).data();
-    if (!edge || !later(edge.since, request.createdAt)) return;
+    const answered = askerHearsYes({
+      askedAt: timestampMillis(request.createdAt),
+      friendsSince: timestampMillis(edge?.since),
+      accepted: edge?.accepted,
+    });
+    if (!edge || !answered) return;
 
     const notice = noticeForConnectAccepted({
       uid: request.to,

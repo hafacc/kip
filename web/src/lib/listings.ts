@@ -258,8 +258,8 @@ export async function setListingPhotos(
 // Firestore refuses a batch past 500 writes.
 const BATCH_LIMIT = 500;
 
-// Takes the listing, its windows, their portals, its check-out instructions and
-// its live bookings. A portal
+// Takes the listing, its windows, their portals, its check-out instructions,
+// its live bookings and its photos. A portal
 // left behind would keep serving the place to anyone with the old link, with
 // nothing left to revoke it by.
 //
@@ -317,6 +317,18 @@ export async function deleteListing(
   }
   writes.push((batch) => batch.delete(doc(db(), "listings", listing.id)));
   await commitInOrder(writes);
+
+  // After the commit, as in `removeRoom`. Nothing names these once the place is
+  // gone, but a saved URL would keep opening them.
+  const photos = [
+    ...listing.photos,
+    ...Object.values(listing.rooms).flatMap((room) => room.photos),
+  ];
+  await Promise.all(
+    photos.map((photo) =>
+      deleteListingPhoto(listing.ownerId, listing.id, photo.id),
+    ),
+  );
 }
 
 async function commitInOrder(
