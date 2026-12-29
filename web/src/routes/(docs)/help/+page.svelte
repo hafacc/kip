@@ -35,14 +35,10 @@
   <H2>Something's broken, or you have a question</H2>
   <List>
     <li>
-      <strong>The quickest route:</strong>
-      tap your picture in kip, then <strong>Send feedback</strong>. It goes
-      straight to us, needs no account anywhere else, and isn't posted publicly.
-    </li>
-    <li>
       <strong>Bugs and questions:</strong>
-      <a class={link} href={ISSUES_URL}>open an issue on GitHub</a>
-      — public, and the fastest way to get something fixed.
+      <a class={link} href={ISSUES_URL}>open an issue on GitHub</a>, or tap your
+      picture in kip, then <strong>Send feedback</strong>. It's public, needs a
+      GitHub account, and is the fastest way to get something fixed.
     </li>
     <li>
       <strong>Private matters</strong>

@@ -8,7 +8,6 @@
     friends: "Friends",
     trips: "Trips",
     settings: "Settings",
-    feedback: "Feedback inbox",
   };
 </script>
 
@@ -19,7 +18,6 @@
   import BookingPage from "#lib/components/booking-page.svelte";
   import BrowseView from "#lib/components/browse-view.svelte";
   import DeletionScreen from "#lib/components/deletion-screen.svelte";
-  import FeedbackView from "#lib/components/feedback-view.svelte";
   import FloatingDock from "#lib/components/floating-dock.svelte";
   import FriendsPanel from "#lib/components/friends-panel.svelte";
   import HomeView from "#lib/components/home-view.svelte";
@@ -320,13 +318,8 @@
           <FriendsPanel />
         {:else if screen.tab === "trips"}
           <TripsView />
-        {:else if screen.tab === "settings"}
-          <SettingsView />
         {:else}
-          <!-- Guessing the fragment renders an empty list rather than a leak:
-               every read behind it is refused by the rules for anyone but the
-               operator. -->
-          <FeedbackView />
+          <SettingsView />
         {/if}
       </div>
     </main>

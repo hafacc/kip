@@ -23,8 +23,6 @@
     "e2e:exif": "playwright test -c e2e/standalone.config.ts exif",
     "e2e:pwa": "playwright test -c e2e/standalone.config.ts pwa",
     "e2e:teardown": "npm --prefix ../functions run export && firebase emulators:exec --config ../firebase.json --only auth,firestore,functions --project demo-kip 'bun test e2e/teardown.test.ts'",
-    "feedback": "bun run scripts/feedback.ts",
-    "admin": "bun run scripts/admin.ts",
     "build:sw": "tsc -p tsconfig.sw.json"
   },
   "devDependencies": {
@@ -41,7 +39,6 @@
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "firebase": "^13.5.1",
-    "firebase-admin": "^14.7.0",
     "geofire-common": "^6.0.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.1",
