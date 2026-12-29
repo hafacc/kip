@@ -2,17 +2,15 @@
   import { page } from "$app/state";
   import LuChevronDown from "~icons/lucide/chevron-down";
   import LuDownload from "~icons/lucide/download";
-  import LuInbox from "~icons/lucide/inbox";
   import LuLogOut from "~icons/lucide/log-out";
   import LuMessageSquare from "~icons/lucide/message-square";
   import LuSettings from "~icons/lucide/settings";
   import LuUser from "~icons/lucide/user";
-  import { credentialed } from "../feedback";
+  import { NEW_ISSUE_URL } from "../contact";
   import { install } from "../install.svelte";
   import { kip } from "../store.svelte";
   import Avatar from "./avatar.svelte";
   import { dialog } from "./dialog.svelte";
-  import FeedbackSheet from "./feedback-sheet.svelte";
   import { useLeave } from "./use-leave.svelte";
 
   // Only shown once signed in (the app gates on auth). Sign-in itself lives on
@@ -21,7 +19,6 @@
   // and sign-out.
   const leaver = useLeave();
   let open = $state(false);
-  let feedback = $state(false);
 
   const name = $derived(
     kip.profile?.displayName ?? kip.user?.displayName ?? null,
@@ -77,6 +74,13 @@
         const at = all.indexOf(document.activeElement as HTMLElement);
         const step = event.key === "ArrowDown" ? 1 : -1;
         all[(at + step + all.length) % all.length]?.focus();
+      } else if (
+        event.key === " " &&
+        document.activeElement instanceof HTMLAnchorElement
+      ) {
+        // Space presses a button but only scrolls the page from a link.
+        event.preventDefault();
+        document.activeElement.click();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -117,11 +121,6 @@
         class="h-9 w-9 text-sm shadow-soft"
       />
       <LuChevronDown class="shrink-0 text-muted" width="14" height="14" />
-      {#if kip.unreadFeedback && !open}
-        <span
-          class="absolute right-5 top-0.5 size-2 rounded-full bg-accent ring-2 ring-bg"
-        ></span>
-      {/if}
     </button>
     {#if open}
       <button
@@ -162,51 +161,19 @@
           <LuSettings class="text-muted" />
           <span>Settings</span>
         </button>
-        <!-- Only the operator, and only the rules make that true: the
-             fragment this opens is guessable, and reaching it without the
-             role renders an empty list rather than anything. -->
-        {#if kip.admin}
-          <button
-            type="button"
-            role="menuitem"
-            onclick={() => {
-              kip.setView("feedback");
-              open = false;
-            }}
-            class={ITEM}
-          >
-            <LuInbox class="text-muted" />
-            <span>Feedback inbox</span>
-            <!-- A dot, not a count: how MANY are waiting doesn't change what
-                 you do about them, and a number would cost reading the whole
-                 collection to draw it. -->
-            {#if kip.unreadFeedback}
-              <span class="ml-auto size-2 shrink-0 rounded-full bg-accent">
-                <!-- Read out, where an aria-label on a roleless span is
-                     simply dropped. -->
-                <span class="sr-only">unread</span>
-              </span>
-            {/if}
-          </button>
-        {/if}
-        <!-- The rules refuse a report from an identity a page load mints, so
-             the row is hidden rather than offered and then denied. What that
-             costs is the visitor best placed to report a broken share link,
-             which is the trade the credential gate makes everywhere. -->
-        {#if credentialed(kip.doors, kip.emailVerified)}
-          <button
-            type="button"
-            role="menuitem"
-            onclick={() => {
-              feedback = true;
-              open = false;
-            }}
-            class={ITEM}
-          >
-            <LuMessageSquare class="text-muted" />
-            <span>Send feedback</span>
-          </button>
-        {/if}
+        <a
+          role="menuitem"
+          href={NEW_ISSUE_URL}
+          target="_blank"
+          rel="noreferrer"
+          onclick={() => {
+            open = false;
+          }}
+          class={ITEM}
+        >
+          <LuMessageSquare class="text-muted" />
+          <span>Send feedback</span>
+        </a>
         <!-- Only where it can do something. Chrome hands over a prompt and
              this opens it; Safari has no such event, so on an iPhone the row
              says where the control actually is rather than offering a button
@@ -246,11 +213,5 @@
         </button>
       </div>
     {/if}
-    <FeedbackSheet
-      open={feedback}
-      onclose={() => {
-        feedback = false;
-      }}
-    />
   </div>
 {/if}

@@ -13,7 +13,6 @@ const TAB_ROUTES: Readonly<Record<View, true>> = {
   friends: true,
   trips: true,
   settings: true,
-  feedback: true,
 };
 
 function isTab(name: string): name is View {

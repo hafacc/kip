@@ -31,7 +31,6 @@ import {
 } from "./bookings";
 import type { CheckoutMap } from "./checkout";
 import { clientState, recordDebugEvent } from "./debug";
-import { hasUnreadFeedback, readAdmin } from "./feedback";
 import { auth, errorCode, onListenerLost } from "./firebase";
 import { endedWithin, STAY_SIGHT_DAYS } from "./format";
 import {
@@ -186,8 +185,6 @@ let user = $state.raw<User | null>(null);
 // reference after linking, unlinking or verifying, so assigning it again tells
 // nothing that depends on it to update.
 let anonymous = $state(false);
-let admin = $state(false);
-let unreadFeedback = $state(false);
 let emailVerified = $state(false);
 let email = $state<string | null>(null);
 let phone = $state<string | null>(null);
@@ -276,8 +273,6 @@ function resetSession(uid: string | null): void {
   counterparts = EMPTY_PROFILES;
   prefs = DEFAULT_PREFS;
   savedSearches = EMPTY_SEARCHES;
-  admin = false;
-  unreadFeedback = false;
   claimedStays = new Set();
 }
 
@@ -950,7 +945,6 @@ const providerPhotoURL = $derived.by(() => {
 // Every key below is a string so that a dependent runs when its CONTENT
 // changes: a re-attach re-delivers the same listings as a new array, and would
 // otherwise rebuild every listener that hangs off them.
-const feedbackSeenAt = $derived(prefs.feedbackSeenAt);
 const leavingNow = $derived(deletion !== null);
 // The filter is because the windows read rule get()s the listing, so attaching
 // before the create is acknowledged races into a permission-denied.
@@ -1093,42 +1087,6 @@ export function startKip(): void {
       if (!sameDoors(doors, opened)) doors = opened;
       authReady = true;
     });
-  });
-
-  // Off the token, so it costs nothing and needs no rule to authorise. It runs
-  // on `user` rather than inside the auth listener because reading the claims
-  // is async: `settled` is what stops a sign-out being overtaken by the
-  // previous account's answer landing late.
-  $effect(() => {
-    const current = user;
-    if (!current) {
-      admin = false;
-      return;
-    }
-    let settled = false;
-    void readAdmin(current).then((yes) => {
-      if (!settled) admin = yes;
-    });
-    return () => {
-      settled = true;
-    };
-  });
-
-  // Re-asked whenever the seen mark moves, which is what clears the dot: opening
-  // the inbox writes the mark, the prefs listener carries it back, and this runs
-  // again. Only for the operator — nobody else may read the collection.
-  $effect(() => {
-    if (!admin) {
-      unreadFeedback = false;
-      return;
-    }
-    let settled = false;
-    void hasUnreadFeedback(feedbackSeenAt).then((any) => {
-      if (!settled) unreadFeedback = any;
-    });
-    return () => {
-      settled = true;
-    };
   });
 
   // Feeds `gateStep` and mirrors the result into state. The listener is the
@@ -1475,21 +1433,6 @@ export const kip = {
   /** Snapshot of `user.emailVerified`; never read it off `user`. */
   get emailVerified(): boolean {
     return emailVerified;
-  },
-  /**
-   * Whether this account operates kip, which draws exactly one menu row. False
-   * until asked, so the row appears a beat late rather than flashing for
-   * everyone — and the rules refuse the reads behind it either way.
-   */
-  get admin(): boolean {
-    return admin;
-  },
-  /**
-   * Anything in the inbox written since the operator last opened it. One
-   * document at most is read to answer it, since it draws a dot and not a count.
-   */
-  get unreadFeedback(): boolean {
-    return unreadFeedback;
   },
   get email(): string | null {
     return email;

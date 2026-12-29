@@ -276,21 +276,6 @@ export function continueUrl(email: string, code: string): string {
   return `${APP_ORIGIN}/continue/?mode=signIn&lang=en&apiKey=fake-api-key&oobCode=${encodeURIComponent(code)}#email=${encodeURIComponent(email)}`;
 }
 
-/** set custom claims on an account */
-export async function setClaims(
-  uid: string,
-  claims: Record<string, unknown>,
-): Promise<Response> {
-  return fetch(`${IDENTITY}/projects/${EMULATOR_PROJECT}/accounts:update`, {
-    method: "POST",
-    headers: { ...ADMIN, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      localId: uid,
-      customAttributes: JSON.stringify(claims),
-    }),
-  });
-}
-
 /** create a password account and return its uid */
 export async function signUp(email: string): Promise<string> {
   const response = await fetch(`${IDENTITY}/accounts:signUp?key=fake`, {

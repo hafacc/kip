@@ -34,9 +34,9 @@ export function watchPrefs(
   return onSnapshot(
     doc(db(), "users", uid, "settings", "prefs"),
     (snap) => {
-      // Estimated, because `feedbackSeenAt` and `smsConsentAt` are written with
-      // serverTimestamp() and read as null until the write lands — clearing
-      // the unread mark and the consent for a beat, on the tap that set them.
+      // Estimated, because `smsConsentAt` is written with serverTimestamp() and
+      // reads as null until the write lands — clearing the consent for a beat,
+      // on the tap that set it.
       // The server's value replaces the estimate on the next snapshot.
       const data = snap.data({ serverTimestamps: "estimate" });
       onChange(
@@ -44,7 +44,6 @@ export function watchPrefs(
           ? {
               // A doc written before this field existed carries no consent.
               shareStaysWithFriends: data.shareStaysWithFriends ?? false,
-              feedbackSeenAt: millis(data.feedbackSeenAt) || null,
               profilePortalId: data.profilePortalId ?? null,
               notify: { ...DEFAULT_NOTIFY, ...(data.notify ?? {}) },
               notifySms: { ...DEFAULT_NOTIFY_SMS, ...(data.notifySms ?? {}) },
