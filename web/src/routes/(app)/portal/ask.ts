@@ -11,12 +11,7 @@ export type Ask = { listingId: string | null; window: PortalWindow | null };
 // write may mean a revoked link, a stall never reached the server, and the four
 // slot causes are the world having moved rather than anything being wrong.
 export type Failure =
-  | "refused"
-  | "stalled"
-  | "taken"
-  | "moved"
-  | "removed"
-  | "past";
+  "refused" | "stalled" | "taken" | "moved" | "removed" | "past";
 
 // Said in the visitor's terms, never the rule's. The four slot causes read as
 // news about the dates rather than as something they did wrong, because that is

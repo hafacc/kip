@@ -71,10 +71,10 @@
 <div class="relative">
   <div class="grid grid-cols-6 gap-2">
     {#each BOXES as name, index (name)}
-      {@const live = focused && index === next}
-      {@const ring = live
-        ? "border-accent ring-2 ring-accent/20"
-        : "border-border"}
+      {const live = $derived(focused && index === next)}
+      {const ring = $derived(
+        live ? "border-accent ring-2 ring-accent/20" : "border-border",
+      )}
       <div
         class="flex h-11 items-center justify-center rounded-xl border bg-surface text-base font-semibold tabular-nums transition {invalid
           ? "border-danger"

@@ -251,7 +251,7 @@
     {/if}
 
     {#if outgoing}
-      {@const sent = outgoing}
+      {const sent = $derived(outgoing)}
       <div
         class="flex flex-col gap-3 rounded-3xl bg-surface p-4 shadow-card sm:flex-row sm:items-center"
       >

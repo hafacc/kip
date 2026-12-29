@@ -175,7 +175,7 @@
       onsave={save}
     >
       {#if room}
-        {@const shared = room}
+        {const shared = $derived(room)}
         <div class="flex flex-col gap-2">
           <span class="text-sm font-semibold text-muted">Share this room</span>
           <!-- Wrapped so the create button keeps its own width. -->

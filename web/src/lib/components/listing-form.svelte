@@ -326,7 +326,7 @@
   {/if}
 
   {#if openRoom}
-    {@const roomId = openRoom.roomId}
+    {const roomId = $derived(openRoom.roomId)}
     {#key roomId ?? "new"}
       {#if initial}
         <RoomSheet listing={initial} {roomId} onclose={closeRoom} />

@@ -22,7 +22,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.5.0
 
       # The Firestore rules emulator (rules) runs on the JVM.
       - uses: actions/setup-java@v6
