@@ -10,7 +10,9 @@ import {
   beforeAll,
   beforeEach,
   describe as bunDescribe,
+  expect,
   it,
+  mock,
 } from "bun:test";
 import {
   addDoc,
@@ -576,7 +578,27 @@ describe("accept (friend edge)", () => {
         username: "owner_h",
       }),
     );
-    await assertSucceeds(
+    const db = authed(OWNER);
+    const batch = writeBatch(db);
+    batch.set(doc(db, "users", STRANGER, "friends", OWNER), {
+      displayName: "Owner",
+      username: "owner_h",
+      photoURL: null,
+      since: 0,
+    });
+    batch.delete(doc(db, "connectRequests", `${STRANGER}_${OWNER}`));
+    await assertSucceeds(batch.commit());
+  });
+
+  // A request left standing would let the accepter back in after an unfriend.
+  it("accepting spends the request", async () => {
+    await seed((db) =>
+      setDoc(doc(db, "users", OWNER), {
+        displayName: "Owner",
+        username: "owner_h",
+      }),
+    );
+    await assertFails(
       setDoc(doc(authed(OWNER), "users", STRANGER, "friends", OWNER), {
         displayName: "Owner",
         username: "owner_h",
@@ -1201,14 +1223,16 @@ describe("a participant with no credential", () => {
         fromUsername: "",
       });
     });
-    await assertSucceeds(
-      setDoc(doc(authed(STRANGER), "users", OWNER, "friends", STRANGER), {
-        displayName: "Stranger",
-        username: "",
-        photoURL: null,
-        since: serverTimestamp(),
-      }),
-    );
+    const db = authed(STRANGER);
+    const batch = writeBatch(db);
+    batch.set(doc(db, "users", OWNER, "friends", STRANGER), {
+      displayName: "Stranger",
+      username: "",
+      photoURL: null,
+      since: serverTimestamp(),
+    });
+    batch.delete(doc(db, "connectRequests", `${OWNER}_${STRANGER}`));
+    await assertSucceeds(batch.commit());
   });
 
   // The same write wearing a name it hasn't got.
@@ -4801,5 +4825,219 @@ describe("check-out instructions", () => {
     await assertSucceeds(getDoc(checkout(db, "place")));
     await assertSucceeds(getDoc(checkout(db, "attic")));
     await assertFails(getDoc(checkout(db, "back")));
+  });
+});
+
+// The client's own functions, run as each party against the real rules.
+describe("the client's own writes", () => {
+  const HOST = "cwhost";
+  const GUEST = "cwguest";
+  const deletedPhotos: string[] = [];
+  let acting: Firestore;
+
+  function modules() {
+    mock.module("../src/lib/firebase", () => ({
+      db: () => acting,
+      onSnapshotError: () => () => undefined,
+    }));
+    mock.module("../src/lib/photos", () => ({
+      deleteListingPhoto: async (
+        ownerId: string,
+        listingId: string,
+        photoId: string,
+      ) => {
+        deletedPhotos.push(`${ownerId}/${listingId}/${photoId}`);
+      },
+    }));
+    return Promise.all([
+      import("../src/lib/bookings"),
+      import("../src/lib/listings"),
+      import("../src/lib/requests"),
+      import("../src/lib/settings"),
+    ]);
+  }
+
+  async function stored(...path: [string, ...string[]]) {
+    let data: Record<string, unknown> | undefined;
+    await seed(async (db) => {
+      data = (await getDoc(doc(db, ...path))).data();
+    });
+    return data;
+  }
+
+  const asked = {
+    id: "cwb",
+    listingId: "CWL",
+    ownerId: HOST,
+    guestId: GUEST,
+    windowId: "cww",
+    start: isoIn(10),
+    end: isoIn(14),
+    status: "REQUESTED",
+    cancelledBy: null,
+    cancelReason: null,
+    hiddenBy: [],
+    via: null,
+    createdAt: 0,
+  } as const;
+
+  beforeEach(async () => {
+    deletedPhotos.length = 0;
+    await seed(async (db) => {
+      await setDoc(doc(db, "users", HOST), { displayName: "Host" });
+      await setDoc(doc(db, "users", GUEST), { displayName: "Guest" });
+      await setDoc(doc(db, "listings", "CWL"), {
+        ownerId: HOST,
+        title: "Flat",
+        type: "FLAT",
+      });
+      await setDoc(doc(db, "listings", "CWL", "windows", "cww"), {
+        start: asked.start,
+        end: asked.end,
+        status: "BOOKED",
+        bookingId: asked.id,
+        autoAccept: false,
+        details: "",
+      });
+      const { id: _id, ...fields } = asked;
+      await setDoc(doc(db, "bookings", asked.id), {
+        ...fields,
+        status: "CONFIRMED",
+      });
+    });
+  });
+
+  // Each holds a copy from before the host confirmed.
+  it("cancelling from a stale copy still hands the dates back", async () => {
+    const [{ cancelBookingAsGuest }] = await modules();
+    acting = authed(GUEST);
+    await cancelBookingAsGuest(asked);
+    expect(await stored("bookings", asked.id)).toMatchObject({
+      status: "CANCELLED",
+      cancelledBy: GUEST,
+      cancelReason: "STAY_CANCELLED",
+    });
+    expect(await stored("listings", "CWL", "windows", "cww")).toMatchObject({
+      status: "OPEN",
+      bookingId: null,
+    });
+  });
+
+  it("declining from a stale copy still hands the dates back", async () => {
+    const [{ cancelBookingAsOwner }] = await modules();
+    acting = authed(HOST);
+    await cancelBookingAsOwner(asked);
+    expect(await stored("listings", "CWL", "windows", "cww")).toMatchObject({
+      status: "OPEN",
+      bookingId: null,
+    });
+  });
+
+  it("withdrawing an ask leaves the slot to whoever holds it", async () => {
+    await seed(async (db) => {
+      const { id: _id, ...fields } = asked;
+      await setDoc(doc(db, "bookings", "cwother"), fields);
+    });
+    const [{ cancelBookingAsGuest }] = await modules();
+    acting = authed(GUEST);
+    await cancelBookingAsGuest({ ...asked, id: "cwother" });
+    expect(await stored("bookings", "cwother")).toMatchObject({
+      status: "CANCELLED",
+      cancelReason: "WITHDRAWN",
+    });
+    expect(await stored("listings", "CWL", "windows", "cww")).toMatchObject({
+      status: "BOOKED",
+      bookingId: asked.id,
+    });
+  });
+
+  it("deleting a place deletes its photos and its rooms'", async () => {
+    const [, { deleteListing }] = await modules();
+    acting = credentialed(HOST);
+    const photo = (id: string) => ({ id, url: "" });
+    await deleteListing(
+      {
+        id: "CWL",
+        ownerId: HOST,
+        title: "Flat",
+        type: "FLAT",
+        description: "",
+        location: { label: "", lat: 0, lng: 0, geohash: "" },
+        photos: [photo("cover")],
+        rooms: {
+          r1: {
+            id: "r1",
+            name: "Back",
+            note: "",
+            photos: [photo("bed")],
+            publicPortalId: null,
+            order: 0,
+          },
+        },
+        publicPortalId: null,
+        createdAt: 0,
+      },
+      [],
+    );
+    expect(deletedPhotos.sort()).toEqual([
+      `${HOST}/CWL/bed`,
+      `${HOST}/CWL/cover`,
+    ]);
+  });
+
+  it("accepting when both asked spends both requests", async () => {
+    const ask = (from: string, to: string, fromName: string) => ({
+      from,
+      to,
+      fromName,
+      fromUsername: "",
+      fromPhotoURL: null,
+      createdAt: 0,
+    });
+    await seed(async (db) => {
+      await setDoc(
+        doc(db, "connectRequests", `${GUEST}_${HOST}`),
+        ask(GUEST, HOST, "Guest"),
+      );
+      await setDoc(
+        doc(db, "connectRequests", `${HOST}_${GUEST}`),
+        ask(HOST, GUEST, "Host"),
+      );
+    });
+    const [, , { acceptRequest }] = await modules();
+    acting = authed(HOST);
+    await acceptRequest(
+      { uid: HOST, username: "", displayName: "Host", photoURL: null },
+      {
+        ...ask(GUEST, HOST, "Guest"),
+        id: `${GUEST}_${HOST}`,
+        toName: "",
+        toUsername: "",
+        toPhotoURL: null,
+        portalId: null,
+      },
+    );
+    expect(await stored("users", HOST, "friends", GUEST)).toMatchObject({
+      accepted: true,
+    });
+    const askerEntry = await stored("users", GUEST, "friends", HOST);
+    expect(askerEntry).toBeDefined();
+    expect(askerEntry).not.toHaveProperty("accepted");
+    expect(await stored("connectRequests", `${GUEST}_${HOST}`)).toBeUndefined();
+    expect(await stored("connectRequests", `${HOST}_${GUEST}`)).toBeUndefined();
+  });
+
+  it("switching one email kind leaves the others as stored", async () => {
+    await seed((db) =>
+      setDoc(doc(db, "users", HOST, "settings", "prefs"), {
+        notify: { bookingTaken: false },
+      }),
+    );
+    const [, , , { setEmailNotify }] = await modules();
+    acting = authed(HOST);
+    await setEmailNotify(HOST, "connectRequest", false);
+    expect(await stored("users", HOST, "settings", "prefs")).toEqual({
+      notify: { bookingTaken: false, connectRequest: false },
+    });
   });
 });

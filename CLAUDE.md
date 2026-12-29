@@ -12,7 +12,9 @@ users/{uid}                        { username, displayName, photoURL, searchable
 users/{uid}/settings/prefs         { shareStaysWithFriends, profilePortalId, notify: {...} }  # private to owner
 users/{uid}/searches/{searchId}    { label, criteria: {...SearchCriteria}, lastSeenAt, createdAt }  # private to owner;
                                      # counts are computed client-side, nothing server-side reads these
-users/{uid}/friends/{friendUid}    { username, displayName, photoURL, since }  # denormalized, BOTH sides; you may
+users/{uid}/friends/{friendUid}    { username, displayName, photoURL, since,
+                                     accepted? }  # true on the accepter's own entry only, so they aren't emailed about it
+                                     # denormalized, BOTH sides; you may
                                      # rewrite the entry describing YOU, which is how a rename heals
 usernames/{handle}                 { uid }                                # handle->uid registry; GET-only, no list, no update-by-non-owner
 connectRequests/{from_to}          { from, to, fromName, fromUsername, fromPhotoURL, toUsername,
@@ -79,7 +81,9 @@ Rules: [firebase/firestore.rules](./firebase/firestore.rules), [firebase/storage
   `friends` subcollections. Visibility checks ("can this user see this listing?") are then a
   single `exists(/users/$(ownerId)/friends/$(uid))` in rules — no graph traversal, no server.
   Accepting a request is one `writeBatch`: write both edges + delete the request, so we never
-  persist a half-formed friendship (`src/lib/friends.ts` `acceptRequest`). Either party deleting
+  persist a half-formed friendship (`src/lib/requests.ts` `acceptRequest`). The rules require that
+  delete: a request left standing would let the accepter write themselves back in after an unfriend.
+  When both had asked, accepting deletes both requests for the same reason. Either party deleting
   unfriends both sides.
 - **Friend-request id is `${from}_${to}`.** Deterministic, so the rule authorizing the accepter
   to write into the requester's `friends` subcollection can look the request up by id, and
@@ -727,10 +731,13 @@ Rules: [firebase/firestore.rules](./firebase/firestore.rules), [firebase/storage
   deleting a whole listing (`deleteListing`) both cancel every live booking against them — pending
   asks included — in the same batch. (A listing past 500 writes goes in ordered batches instead —
   stays, then slots and links, then the listing LAST, since the slot rules read its owner — and a
-  retry re-derives everything.) Only FUTURE ones: a stay that already happened stays
+  retry re-derives everything.) Deleting a listing deletes its photos and its rooms' after that. Only FUTURE ones: a stay that already happened stays
   `CONFIRMED`, so clearing an old slot off your calendar doesn't retroactively cancel a visit or
   tell the guest their stay was called off after they'd been. Otherwise a guest is left holding a request, or a confirmed
   stay, against dates that no longer exist and nobody can cancel.
+- **Cancelling one stay is a transaction** (`cancelBooking`): the status is read in the commit, since an
+  ask confirmed while it was on screen has a slot to hand back. It needs a connection, as confirming
+  does. An account deletion's `cancelStays` decides inside its transaction for the same reason.
 - **Owner can cancel a whole slot, any time, any reason.** `cancelWindowAsOwner` (one batch)
   marks every active booking on the window `CANCELLED` and **deletes the window** — distinct from
   decline/cancel above, which reopens the window for a single booking. There is no bare
@@ -1519,6 +1526,11 @@ from the first paint, which is the visitor this page is for. **A lookup that fai
 rather than leaving the control on `unknown`, which has nothing on it at all: a redundant ask is
 refused or harmless. And an ask refused because its slot was taken, moved, removed or has passed
 reloads the page's dates, since the ones on screen are exactly what just proved stale.
+
+**Whoever taps Accept is never emailed about it.** When both had asked, accepting deletes the
+accepter's own request too, which looks to the trigger like a yes from the other person. So the
+batch writes `accepted: true` on the accepter's own friend entry, and the trigger sends nothing to
+someone whose entry carries it. Two people get there by each opening the other's link.
 
 A decline sends nothing, deliberately: the person who asked learns it by the row disappearing, and
 "they said no" is not a message worth delivering to an inbox.

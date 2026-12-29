@@ -1,4 +1,5 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
+import { fileURLToPath } from "node:url";
 import { cancellationFor } from "../../functions/src/leaving";
 
 const LEAVER = "leaver";
@@ -105,5 +106,63 @@ describe("what leaving does to a booking", () => {
     expect(
       cancellationFor(booking({ status: "CONFIRMED", end: null }), LEAVER, TODAY),
     ).toBeNull();
+  });
+});
+
+// The host answers between the teardown's query and its commit, which no
+// emulator can be made to do on cue, so Firestore is stood in for.
+describe("an ask confirmed while its guest is leaving", () => {
+  it("is cancelled as the stay it became, and hands its dates back", async () => {
+    const asked = booking({
+      status: "REQUESTED",
+      end: "2999-01-02",
+      listingId: "place",
+      windowId: "slot",
+    });
+    const stored = new Map<string, Record<string, unknown>>([
+      ["bookings/stay", { ...asked, status: "CONFIRMED" }],
+      ["listings/place/windows/slot", { status: "BOOKED", bookingId: "stay" }],
+    ]);
+    type Ref = { readonly path: string };
+    const transaction = {
+      get: async ({ path }: Ref) => ({ data: () => stored.get(path) }),
+      update: ({ path }: Ref, change: Record<string, unknown>) => {
+        stored.set(path, { ...stored.get(path), ...change });
+      },
+    };
+    const firestore = {
+      collection: () => ({
+        where: (field: string) => ({
+          get: async () => ({
+            docs:
+              field === "guestId" ? [{ id: "stay", data: () => asked }] : [],
+          }),
+        }),
+      }),
+      doc: (path: string): Ref => ({ path }),
+      runTransaction: (run: (tx: typeof transaction) => Promise<void>) =>
+        run(transaction),
+      batch: () => ({ delete: () => undefined, commit: async () => undefined }),
+    };
+    // Resolved from the functions package, which has its own copy.
+    const functions = fileURLToPath(
+      new URL("../../functions/src", import.meta.url),
+    );
+    mock.module(Bun.resolveSync("firebase-admin/firestore", functions), () => ({
+      getFirestore: () => firestore,
+    }));
+    const { cancelStays } = await import("../../functions/src/teardown");
+
+    await cancelStays(LEAVER);
+
+    expect(stored.get("bookings/stay")).toMatchObject({
+      status: "CANCELLED",
+      cancelledBy: LEAVER,
+      cancelReason: "STAY_CANCELLED",
+    });
+    expect(stored.get("listings/place/windows/slot")).toEqual({
+      status: "OPEN",
+      bookingId: null,
+    });
   });
 });

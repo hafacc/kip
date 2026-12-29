@@ -117,6 +117,7 @@ import {
   setTextNotify as fbSetTextNotify,
   giveSmsConsent,
   requestTextCheck,
+  setEmailNotify,
   setPrefs,
   standingConsent,
   stopTexts,
@@ -823,7 +824,7 @@ async function setNotify(key: NotifyKind, on: boolean): Promise<void> {
   if (!user) throw new Error("not signed in");
   const notify = { ...prefs.notify, [key]: on };
   prefs = { ...prefs, notify };
-  await setPrefs(user.uid, { notify });
+  await setEmailNotify(user.uid, key, on);
 }
 
 async function keepTexts(number: string): Promise<void> {

@@ -74,7 +74,7 @@ async function sweepStorage(
 // Both directions in one pass. Only what is still AHEAD: a stay that already
 // happened is a record for both parties, and "cancelled" is the wrong word for
 // a visit that took place.
-async function cancelStays(uid: string): Promise<void> {
+export async function cancelStays(uid: string): Promise<void> {
   const [asGuest, asHost] = await Promise.all([
     db().collection("bookings").where("guestId", "==", uid).get(),
     db().collection("bookings").where("ownerId", "==", uid).get(),
@@ -86,19 +86,22 @@ async function cancelStays(uid: string): Promise<void> {
 
   const cutoff = today();
   for (const [bookingId, booking] of bookings) {
-    const decided = cancellationFor(booking, uid, cutoff);
-    if (!decided) continue;
-    const { releasesSlot, ...update } = decided;
-
+    if (!cancellationFor(booking, uid, cutoff)) continue;
     const bookingRef = db().doc(`bookings/${bookingId}`);
-    const slotRef = releasesSlot
-      ? db().doc(`listings/${booking.listingId}/windows/${booking.windowId}`)
-      : null;
 
+    // Decided on the booking as it is inside the commit: a host can confirm an
+    // ask after the query above, and it then holds a slot to hand back.
     // The slot goes back to OPEN only while it still names THIS stay: it may be
     // gone already — a host can delete one out from under a stay — or hold
     // someone else's booking, and neither is the leaver's to release.
     await db().runTransaction(async (tx) => {
+      const current = (await tx.get(bookingRef)).data() ?? {};
+      const decided = cancellationFor(current, uid, cutoff);
+      if (!decided) return;
+      const { releasesSlot, ...update } = decided;
+      const slotRef = releasesSlot
+        ? db().doc(`listings/${booking.listingId}/windows/${booking.windowId}`)
+        : null;
       const slot = slotRef ? await tx.get(slotRef) : null;
       tx.update(bookingRef, update);
       if (slotRef && slot?.data()?.bookingId === bookingId) {

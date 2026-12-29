@@ -11,6 +11,7 @@ import {
   DEFAULT_NOTIFY,
   DEFAULT_NOTIFY_SMS,
   DEFAULT_PREFS,
+  type NotifyKind,
   type NotifySmsKind,
   type NotifySmsPrefs,
   type Prefs,
@@ -71,6 +72,24 @@ export async function setPrefs(
   await setDoc(doc(db(), "users", uid, "settings", "prefs"), prefs, {
     merge: true,
   });
+}
+
+/**
+ * Turn one kind of email on or off.
+ *
+ * Only that key is written, so a switch moved before the stored choices have
+ * loaded can't put defaults over the others.
+ */
+export async function setEmailNotify(
+  uid: string,
+  kind: NotifyKind,
+  on: boolean,
+): Promise<void> {
+  await setDoc(
+    doc(db(), "users", uid, "settings", "prefs"),
+    { notify: { [kind]: on } },
+    { merge: true },
+  );
 }
 
 // What was agreed, when, and for which phone.

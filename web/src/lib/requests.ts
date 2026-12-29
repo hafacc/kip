@@ -145,17 +145,25 @@ export async function sendBookingConnectRequest(
 }
 
 // One batch, so a half-formed friendship is never persisted. Names come off the
-// request because the two still can't read each other's profiles.
+// request because the two still can't read each other's profiles. When both had
+// asked, your own ask goes too: left pending, it would let them back in after an
+// unfriend. A failed look at it doesn't hold up the accept.
 export async function acceptRequest(
   me: Party,
   request: ConnectRequest,
 ): Promise<void> {
+  const mine = await fetchMyConnectRequest(me.uid, request.from).catch(
+    () => null,
+  );
   const batch = writeBatch(db());
   batch.set(doc(db(), "users", me.uid, "friends", request.from), {
     username: request.fromUsername,
     displayName: request.fromName,
     photoURL: request.fromPhotoURL,
     since: serverTimestamp(),
+    // Only on your own entry: a trigger can't see who wrote, and this stops
+    // `onConnectAnswered` emailing you about your own yes when your ask goes too.
+    accepted: true,
   });
   batch.set(doc(db(), "users", request.from, "friends", me.uid), {
     username: me.username,
@@ -164,6 +172,7 @@ export async function acceptRequest(
     since: serverTimestamp(),
   });
   batch.delete(doc(db(), "connectRequests", request.id));
+  if (mine) batch.delete(doc(db(), "connectRequests", mine.id));
   await batch.commit();
 }
 

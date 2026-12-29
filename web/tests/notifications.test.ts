@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   ALL_OFF,
   type BookingLike,
+  askerHearsYes,
   asNotifyKind,
   dateRange,
   formIntent,
@@ -269,6 +270,27 @@ describe("a connect request accepted", () => {
   it("survives an accepter with no name at all", () => {
     const notice = noticeForConnectAccepted({ uid: "u_priya" });
     expect(notice.subject).toBe("Someone agreed to be friends");
+  });
+});
+
+describe("who hears that a request was answered", () => {
+  it("tells the asker they were accepted", () => {
+    expect(askerHearsYes({ askedAt: 1000, friendsSince: 2000 })).toBe(true);
+  });
+
+  it("doesn't tell the accepter, whose own ask was cleared too", () => {
+    expect(
+      askerHearsYes({ askedAt: 1000, friendsSince: 2000, accepted: true }),
+    ).toBe(false);
+  });
+
+  it("says nothing of a withdrawal or decline with no friendship", () => {
+    expect(askerHearsYes({ askedAt: 1000, friendsSince: null })).toBe(false);
+  });
+
+  it("says nothing of a withdrawal between people already friends", () => {
+    expect(askerHearsYes({ askedAt: 2000, friendsSince: 1000 })).toBe(false);
+    expect(askerHearsYes({ askedAt: 2000, friendsSince: 2000 })).toBe(false);
   });
 });
 

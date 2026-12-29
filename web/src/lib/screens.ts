@@ -17,7 +17,7 @@ const TAB_ROUTES: Readonly<Record<View, true>> = {
 };
 
 function isTab(name: string): name is View {
-  return name in TAB_ROUTES;
+  return Object.hasOwn(TAB_ROUTES, name);
 }
 
 // The fragment rather than a path, because the app is one statically exported

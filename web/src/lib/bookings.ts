@@ -19,7 +19,13 @@ import {
 } from "firebase/firestore";
 import { db, onSnapshotError } from "./firebase";
 import { isExpired } from "./format";
-import type { AvailabilityWindow, Booking, BookingVia, Listing } from "./types";
+import type {
+  AvailabilityWindow,
+  Booking,
+  BookingVia,
+  CancelReason,
+  Listing,
+} from "./types";
 
 function epoch(value: unknown): number {
   return value instanceof Timestamp ? value.toMillis() : 0;
@@ -377,41 +383,47 @@ export async function claimGuestAccess(
   });
 }
 
-// A pending ask left the window OPEN, so only a CONFIRMED stay has one to release.
-export async function cancelBookingAsGuest(booking: Booking): Promise<void> {
-  const batch = writeBatch(db());
-  batch.update(doc(db(), "bookings", booking.id), {
-    status: "CANCELLED",
-    cancelledBy: booking.guestId,
-    cancelReason:
-      booking.status === "CONFIRMED" ? "STAY_CANCELLED" : "WITHDRAWN",
+// The status is read in the commit rather than taken from the caller: an ask can
+// be confirmed while it is on screen, and cancelling it as pending would leave
+// the slot held by a stay that is over. The slot is only touched while it names
+// this stay, since several guests can hold pending asks on one slot.
+async function cancelBooking(
+  booking: Booking,
+  cancelledBy: string,
+  pendingReason: CancelReason,
+): Promise<void> {
+  const bookingRef = doc(db(), "bookings", booking.id);
+  const windowRef = doc(
+    db(),
+    "listings",
+    booking.listingId,
+    "windows",
+    booking.windowId,
+  );
+  await runTransaction(db(), async (tx) => {
+    const status = (await tx.get(bookingRef)).data()?.status;
+    if (status === "CANCELLED") return;
+    const confirmed = status === "CONFIRMED";
+    const slot = confirmed ? await tx.get(windowRef) : null;
+    tx.update(bookingRef, {
+      status: "CANCELLED",
+      cancelledBy,
+      cancelReason: confirmed ? "STAY_CANCELLED" : pendingReason,
+    });
+    if (slot?.data()?.bookingId === booking.id) {
+      tx.update(windowRef, { status: "OPEN", bookingId: null });
+    }
   });
-  if (booking.status === "CONFIRMED") {
-    batch.update(
-      doc(db(), "listings", booking.listingId, "windows", booking.windowId),
-      { status: "OPEN", bookingId: null },
-    );
-  }
-  await batch.commit();
 }
 
-// Reopens the window only for a CONFIRMED stay: several guests can hold pending
-// asks on one slot, so declining one must not un-hold another's confirmed stay.
-export async function cancelBookingAsOwner(booking: Booking): Promise<void> {
-  const batch = writeBatch(db());
-  batch.update(doc(db(), "bookings", booking.id), {
-    status: "CANCELLED",
-    cancelledBy: booking.ownerId,
-    cancelReason:
-      booking.status === "CONFIRMED" ? "STAY_CANCELLED" : "DECLINED",
-  });
-  if (booking.status === "CONFIRMED") {
-    batch.update(
-      doc(db(), "listings", booking.listingId, "windows", booking.windowId),
-      { status: "OPEN", bookingId: null },
-    );
-  }
-  await batch.commit();
+/** Withdraw an ask or cancel a stay as its guest, handing back any dates it held. */
+export function cancelBookingAsGuest(booking: Booking): Promise<void> {
+  return cancelBooking(booking, booking.guestId, "WITHDRAWN");
+}
+
+/** Decline an ask or cancel a stay as its host, reopening any dates it held. */
+export function cancelBookingAsOwner(booking: Booking): Promise<void> {
+  return cancelBooking(booking, booking.ownerId, "DECLINED");
 }
 
 // Future bookings only: clearing an old slot off your calendar shouldn't tell a

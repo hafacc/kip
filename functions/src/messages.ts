@@ -301,6 +301,27 @@ export type FriendLike = {
   photoURL?: string | null;
 };
 
+// What a deleted request and the asker's own friend edge say about the answer.
+// Times are server-written, so their order is exact; null when there is none.
+export type ConnectAnswer = {
+  askedAt: number | null;
+  friendsSince: number | null;
+  // True on the edge of whoever tapped Accept; absent on the other side's.
+  accepted?: unknown;
+};
+
+// Whether a request's deletion was a yes its asker hasn't already seen: the
+// friendship began after the ask, and someone else was the one to accept.
+export function askerHearsYes(answer: ConnectAnswer): boolean {
+  const { askedAt, friendsSince, accepted } = answer;
+  return (
+    askedAt !== null &&
+    friendsSince !== null &&
+    friendsSince > askedAt &&
+    accepted !== true
+  );
+}
+
 // Only the yes is announced. A decline deletes the same document and is not
 // something the person who asked needs told.
 export function noticeForConnectAccepted(friend: FriendLike): Notice {
